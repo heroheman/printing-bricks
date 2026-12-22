@@ -3,7 +3,7 @@
  * from `draw`, so what is on screen is what is printed.
  */
 import { EMBLEMS, emblemSvg } from './emblems.js'
-import { CONDENSED, familyOf, SYSTEM } from './fonts.js'
+import { CONDENSED, familyOf, PLASTICFOLK, quoteFonts, SYSTEM } from './fonts.js'
 import { fitQuote, fitStrip, gridOf, isDark, isStrip, LOCKUP, parseMd, pictureBox } from './layout.js'
 import { getUpload } from './store.js'
 
@@ -55,7 +55,7 @@ function widthOf(text, font, spacing = 0) {
   return ruler.measureText(text).width / EM
 }
 const measurer = (family, byFamily) => (text, run) => widthOf(text, fontOf(EM, run?.by ? byFamily : family, run))
-const facesOf = d => [familyOf(d.font, CONDENSED), familyOf(d.byFont, CONDENSED)]
+const facesOf = d => quoteFonts(d).map(f => familyOf(f, PLASTICFOLK ? CONDENSED : SYSTEM))
 /** the baseline below a line's middle, in em, as a browser centres a line in its box */
 function baseline(font) {
   ruler.font = font

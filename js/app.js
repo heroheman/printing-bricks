@@ -3,7 +3,7 @@ import { btn, field, ground, h, ink, live, row, scope, seg, slider, sync, toggle
 import { decode, draw, fitOf, fontsChanged, forget, isMissing, ready, whenLoaded } from './draw.js'
 import { EMBLEMS, emblemSvg } from './emblems.js'
 import { save, withDpi, zip } from './files.js'
-import { cleanFont, FONTS, loadFont } from './fonts.js'
+import { cleanFont, FONTS, loadFont, PLASTICFOLK, quoteFonts, STAND_IN } from './fonts.js'
 import { icon } from './icons.js'
 import { baseName, autoName, clamp, clean, fileNames, fresh, gridOf, isDark, isStrip, LIMITS, MAX_GRID, newId, PRINT_DPI, PX_MM, round, sizeOf, SIZES, sizesOf, uploadsOf, wholeScale } from './layout.js'
 import * as store from './store.js'
@@ -11,8 +11,6 @@ import * as store from './store.js'
 const $ = id => document.getElementById(id)
 const KINDS = { image: 'Bild', quote: 'Zitat' }
 const copy = x => structuredClone(x)
-/** `?mode=plasticfolk` offers the condensed face and every emblem; without it a design that uses one still shows it */
-const PLASTICFOLK = new URLSearchParams(location.search).get('mode') === 'plasticfolk'
 const isImage = () => cur.kind === 'image'
 
 /* ---- the open design, saving, history ---- */
@@ -120,7 +118,8 @@ function toast(text, undo, bad) {
 
 /* ---- fonts ---- */
 async function fonts(d) {
-  const all = await Promise.all([loadFont(d.font, d.text), loadFont(d.byFont, d.by), loadFont(d.title?.font, d.title?.text)])
+  const [text, by] = d.kind === 'quote' ? quoteFonts(d) : []
+  const all = await Promise.all([loadFont(text, d.text), loadFont(by, d.by), loadFont(d.title?.font, d.title?.text)])
   fontsChanged()
   refresh()
   drawThumbs()
@@ -128,7 +127,7 @@ async function fonts(d) {
 }
 document.fonts.addEventListener('loadingdone', () => { fontsChanged(); refresh(); drawThumbs() })
 
-function fontPicker(o, k = 'font', label = 'Schriftart', none = 'Standard', hide = false) {
+function fontPicker(o, k = 'font', label = 'Schriftart', none = 'Standard', standIn = '') {
   const own = h('option', {}, '')
   const base = h('option', { value: '' }, none)
   const pick = h('select', { class: 'field', 'aria-label': label },
@@ -158,8 +157,8 @@ function fontPicker(o, k = 'font', label = 'Schriftart', none = 'Standard', hide
     else name.focus()
   })
   live(() => {
-    const f = o()[k]
-    base.hidden = base.disabled = hide && !!f
+    const f = o()[k] || standIn
+    base.hidden = base.disabled = !!standIn
     own.hidden = own.disabled = !f || known.includes(f)
     own.value = own.textContent = own.hidden ? '' : f
     if (more.hidden) pick.value = f
@@ -814,10 +813,10 @@ function buildInspector() {
 
   section('text', 'type', 'Text', 'quote', () => [
     editor('Zitat', () => cur, 'text'),
-    row('Schriftart', fontPicker(() => cur, 'font', 'Schriftart', 'System, schmal', !PLASTICFOLK)),
+    row('Schriftart', fontPicker(() => cur, 'font', 'Schriftart', 'System, schmal', STAND_IN.font)),
     h('label', { class: 'labelled' }, 'Sprecher', field('Sprecher', () => cur.by, (v) => { cur.by = v; changed(); fontsSoon() }, { maxlength: 120 }),
       when(() => isStrip(cur) && cur.by.trim(), h('small', {}, 'Steht erst ab zwei Noppen Höhe auf der Fliese'))),
-    row('Schriftart', fontPicker(() => cur, 'byFont', 'Schriftart des Sprechers', 'System, schmal', !PLASTICFOLK)),
+    row('Schriftart', fontPicker(() => cur, 'byFont', 'Schriftart des Sprechers', 'System, schmal', STAND_IN.byFont)),
     row('Größe', slider('Schriftgröße', { min: LIMITS.text[0], max: LIMITS.text[1], unit: 'mm', digits: 1, log: true,
       auto: btn({ text: 'Auto', pressed: () => cur.textSize === null, onclick: () => { cur.textSize = cur.textSize === null ? round(fitOf(cur)?.size ?? 4) : null; changed() } }) },
     () => cur.textSize ?? fitOf(cur)?.size ?? 4, n => scaleTo('text', n))),
@@ -935,7 +934,7 @@ async function init() {
   }
   const open = store.note.get('open')
   show(designs.find(d => d.id === open) ?? designs[0] ?? start('image'))
-  for (const d of designs) if (d.font || d.byFont || d.title?.font) void fonts(d)
+  for (const d of designs) if (d.kind === 'quote' || d.title?.font) void fonts(d)
   void sweep()
 }
 /** uploads no design uses any more; a day's grace for the undo and for another tab */

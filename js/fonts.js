@@ -1,6 +1,14 @@
 /** The faces on offer: this machine's own, and Google Fonts, loaded only once a design uses one. */
 export const CONDENSED = '"Avenir Next Condensed", "DIN Condensed", "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", sans-serif'
 export const SYSTEM = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif'
+/** `?mode=plasticfolk` offers the condensed face and every emblem */
+export const PLASTICFOLK = new URLSearchParams(location.search).get('mode') === 'plasticfolk'
+/**
+ * A quote's two faces, text and speaker. One set in the condensed face ('') is shown in these
+ * outside the mode; the design itself keeps what it holds, so in the mode it looks as it did.
+ */
+export const STAND_IN = PLASTICFOLK ? { font: '', byFont: '' } : { font: 'Roboto', byFont: 'Nunito' }
+export const quoteFonts = d => [d.font || STAND_IN.font, d.byFont || STAND_IN.byFont]
 export const FONTS = {
   'Schmal': ['Roboto Condensed', 'Barlow Condensed', 'Oswald', 'Bebas Neue', 'Anton', 'Fjalla One', 'Archivo Narrow'],
   'Serifenlos': ['Roboto', 'Open Sans', 'Inter', 'Montserrat', 'Poppins', 'Lato', 'Nunito', 'Raleway', 'Work Sans'],
