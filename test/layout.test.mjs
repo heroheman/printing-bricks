@@ -50,6 +50,9 @@ test('a design out of a file is made safe', () => {
   assert.deepEqual([d.size, d.cols, d.bg, d.logo.scale, d.image.zoom], ['4x4', 6, '#f4f3ee', 8, 1])
   assert.equal(d.logo.ink, '#23200f')
   assert.equal(clean({ kind: 'names' }), null)
+  assert.equal(d.note.on, false) // a picture from before the free text gets none
+  const note = clean({ ...fresh('image'), note: { on: true, text: 'a\nb', size: 999, align: 'x', font: 'Lora' } }).note
+  assert.deepEqual([note.text, note.size, note.align, note.font], ['a\nb', 40, 'center', 'Lora'])
   assert.deepEqual(clean(JSON.parse(JSON.stringify(fresh('quote', 'a')))), fresh('quote', 'a'))
   for (const s of SIZES) assert.equal(clean({ ...fresh('image'), size: s.key }).size, s.key)
 })

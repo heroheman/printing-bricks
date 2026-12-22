@@ -180,6 +180,30 @@ function drawTitle(ctx, d, t, r) {
   for (const run of t.runs) { type(ctx, run.t, x, r.y + r.h / 2, t.size, t.family, run, t.ink ?? d.ink, t.track); x += run.w }
 }
 
+/** the free text on a picture: lines as typed, nothing wraps */
+function noteOf(d) {
+  const n = d.note
+  if (!n?.on || !n.text.trim()) return null
+  const family = familyOf(n.font, SYSTEM)
+  const lines = parseMd(n.text.trim()).map(({ scale, runs }) => {
+    const size = n.size * scale
+    const sized = runs.map(r => ({ ...r, w: widthOf(r.t, fontOf(EM, family, r)) * size }))
+    return { size, runs: sized, w: sized.reduce((sum, r) => sum + r.w, 0) }
+  })
+  const [py, px] = n.bg ? [n.size * 0.3, n.size * (n.shape === 'pill' ? 0.7 : 0.45)] : [0, 0]
+  return { ...n, part: 'note', family, lines, px, py, w: Math.max(...lines.map(l => l.w)) + 2 * px, h: lines.reduce((sum, l) => sum + l.size * 1.15, 0) + 2 * py }
+}
+function drawNote(ctx, d, n, r) {
+  ground(ctx, r, n.bg, n.alpha, n.size * (n.shape === 'pill' ? 0.9 : 0.25))
+  const room = r.w - 2 * n.px
+  let y = r.y + n.py
+  for (const l of n.lines) {
+    let x = r.x + n.px + { left: 0, center: (room - l.w) / 2, right: room - l.w }[n.align]
+    for (const run of l.runs) { type(ctx, run.t, x, y + l.size * 0.575, l.size, n.family, run, n.ink ?? d.ink); x += run.w }
+    y += l.size * 1.15
+  }
+}
+
 /** a one-stud quote has its logo at the edge, sized off the tile's height */
 const stripUnit = d => 0.4 * gridOf(d).h / LOCKUP.mark
 const stripEdge = g => g.h * 0.22
@@ -303,6 +327,8 @@ function parts(d) {
       type(ctx, text, r.x + 4 * z, r.y + r.h / 2, size, SYSTEM, { b: true }, m.ink ?? d.ink, TRACK)
     })
   }
+  const n = noteOf(d)
+  if (n) add(n, (g.w - n.w) / 2, (g.h - n.h) / 2, n.w, n.h, (ctx, r) => drawNote(ctx, d, n, r))
   return out
 }
 

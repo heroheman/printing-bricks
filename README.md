@@ -6,6 +6,7 @@ Eine statische Seite: HTML, CSS und JavaScript-Module, ohne Build und ohne Abhä
 ## Benutzen
 
 - **Bild:** hochladen, einfügen oder hineinziehen. Fliesen an allen vier Seiten anfügen, bis 6 × 6.
+  Ein freier Text lässt sich darauf ziehen und gestalten.
 - **Laden:** jede Fliese einzeln (mehrere als ZIP) oder alles als ein durchgehendes Bild.
 - **Zitat:** Text in Markdown. `**fett**`, `*kursiv*`, `~~durchgestrichen~~`, `#` und `##` für größere Zeilen.
 - **`?mode=plasticfolk`** an der Adresse zeigt alle fertigen Embleme und die schmale Systemschrift.

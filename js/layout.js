@@ -226,6 +226,7 @@ export function fresh(kind, id = newId()) {
         ...base, size: '4x4', image: { upload: null, x: 0, y: 0, zoom: 1, flipX: false, flipY: false },
         logo: plate(groundOf('yellow')), word: word(groundOf('yellow')),
         title: { on: false, text: '', font: '', size: 3, dx: 0, dy: 0, alpha: 1, ...groundOf('yellow') },
+        note: { on: false, text: '', font: 'Roboto', size: 5, align: 'center', shape: 'box', dx: 0, dy: 0, alpha: 1, ...groundOf('clear'), ink: null },
         limit: { on: false, total: 6, side: 'right', at: 'bottom', scale: 1, dx: 0, dy: 0, alpha: 1, ...groundOf('yellow') },
       }
     : {

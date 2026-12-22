@@ -16,7 +16,7 @@ const isImage = () => cur.kind === 'image'
 /* ---- the open design, saving, history ---- */
 let designs = []
 let cur = start('image')
-let sel = null // the part last pressed: 'pic', 'text', 'logo', 'word', 'title', 'limit', 'emblem'
+let sel = null // the part last pressed: 'pic', 'text', 'logo', 'word', 'title', 'note', 'limit', 'emblem'
 let past = [] // snapshots of the open design, `now` the one on screen
 let now = 0
 let saveTimer
@@ -119,7 +119,7 @@ function toast(text, undo, bad) {
 /* ---- fonts ---- */
 async function fonts(d) {
   const [text, by] = d.kind === 'quote' ? quoteFonts(d) : []
-  const all = await Promise.all([loadFont(text, d.text), loadFont(by, d.by), loadFont(d.title?.font, d.title?.text)])
+  const all = await Promise.all([loadFont(text, d.text), loadFont(by, d.by), loadFont(d.title?.font, d.title?.text), loadFont(d.note?.on ? d.note.font : '', d.note?.text)])
   fontsChanged()
   refresh()
   drawThumbs()
@@ -237,6 +237,7 @@ const HOLD = {
   pic: () => ({ o: cur.image, x: 'x', y: 'y', z: 'zoom', range: LIMITS.zoom }),
   text: () => ({ o: cur, x: 'dx', y: 'dy', z: 'textSize', range: LIMITS.text, size: fitOf(cur)?.size }),
   title: () => ({ o: cur.title, x: 'dx', y: 'dy', z: 'size', range: LIMITS.text }),
+  note: () => ({ o: cur.note, x: 'dx', y: 'dy', z: 'size', range: LIMITS.text }),
 }
 const hold = part => HOLD[part]?.() ?? { o: cur[part], x: 'dx', y: 'dy', z: 'scale', range: LIMITS.scale }
 const target = () => sel ?? (isImage() ? cur.image.upload && 'pic' : 'text')
@@ -298,7 +299,8 @@ function buildStage() {
   live(() => { pct.textContent = `${Math.round(view * 100)} %` })
   area.append(
     h('div', { class: 'scroll' }, h('div', { class: 'frame' }, adders, design)),
-    when(() => isImage() && (!cur.image.upload || isMissing(cur.image.upload)), h('div', { class: 'empty' }, btn({ text: 'Bild hochladen', icon: 'image-up', class: 'is-main', onclick: choosePicture }))))
+    // a text on the bare tile is a design too, the button would lie on it
+    when(() => isImage() && (cur.image.upload ? isMissing(cur.image.upload) : !(cur.note.on && cur.note.text.trim())), h('div', { class: 'empty' }, btn({ text: 'Bild hochladen', icon: 'image-up', class: 'is-main', onclick: choosePicture }))))
   const status = h('div', { class: 'status' }, ruler, warn, h('div', { class: 'seg' },
       btn({ icon: 'minus', label: 'Ansicht verkleinern', disabled: () => view <= 1, onclick: () => viewBy(1 / 1.25) }), pct,
       btn({ icon: 'plus', label: 'Ansicht vergrößern', disabled: () => view >= VIEW_MAX, onclick: () => viewBy(1.25) })))
@@ -816,6 +818,26 @@ function buildInspector() {
         btn({ icon: 'flip-vertical-2', label: 'Vertikal spiegeln', pressed: () => im().flipY, onclick: () => { im().flipY = !im().flipY; changed() } }))))),
   ])
 
+  const n = () => cur.note
+  section('note', 'align-center', 'Text', 'image', () => [
+    editor('Text auf dem Bild', n, 'text'),
+    row('Schriftart', fontPicker(n, 'font', 'Schriftart des Textes')),
+    row('Größe', slider('Schriftgröße des Textes', { min: LIMITS.text[0], max: LIMITS.text[1], unit: 'mm', digits: 1, log: true, reset: 5 }, () => n().size, v => scaleTo('note', v))),
+    row('Satz', aligns('Ausrichtung des Textes', n, 'align')),
+    row('Versatz', nudges(() => 'note')),
+    ground(n, (g) => { Object.assign(n(), g); changed() }, { fade: true, follow: () => cur.ink }),
+    when(() => n().bg, row('Form', seg('Form des Textfelds', [['pill', 'Rund'], ['box', 'Eckig']], () => n().shape, set(n, 'shape')))),
+  ], { get: () => n().on, set: (v) => {
+    n().on = v
+    // something to see and to drag from the start
+    if (v && !n().text) {
+      const { w, h: ht } = gridOf(cur).tile
+      Object.assign(n(), { text: '**Dein Text**', size: round(clamp(Math.min(w / 7, ht * 0.4), LIMITS.text[0], 6)) })
+    }
+    sel = v ? 'note' : null
+    void fonts(cur)
+  } })
+
   section('text', 'type', 'Text', 'quote', () => [
     editor('Zitat', () => cur, 'text'),
     row('Schriftart', fontPicker(() => cur, 'font', 'Schriftart', 'System, schmal', STAND_IN.font)),
@@ -940,7 +962,7 @@ async function init() {
   }
   const open = store.note.get('open')
   show(designs.find(d => d.id === open) ?? designs[0] ?? start('image'))
-  for (const d of designs) if (d.kind === 'quote' || d.title?.font) void fonts(d)
+  for (const d of designs) if (d.kind === 'quote' || d.title?.font || d.note?.on) void fonts(d)
   void sweep()
 }
 /** uploads no design uses any more; a day's grace for the undo and for another tab */
