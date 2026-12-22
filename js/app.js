@@ -11,6 +11,8 @@ import * as store from './store.js'
 const $ = id => document.getElementById(id)
 const KINDS = { image: 'Bild', quote: 'Zitat' }
 const copy = x => structuredClone(x)
+/** `?mode=plasticfolk` offers the condensed face and every emblem; without it a design that uses one still shows it */
+const PLASTICFOLK = new URLSearchParams(location.search).get('mode') === 'plasticfolk'
 const isImage = () => cur.kind === 'image'
 
 /* ---- the open design, saving, history ---- */
@@ -126,10 +128,11 @@ async function fonts(d) {
 }
 document.fonts.addEventListener('loadingdone', () => { fontsChanged(); refresh(); drawThumbs() })
 
-function fontPicker(o, k = 'font', label = 'Schriftart', none = 'Standard') {
+function fontPicker(o, k = 'font', label = 'Schriftart', none = 'Standard', hide = false) {
   const own = h('option', {}, '')
+  const base = h('option', { value: '' }, none)
   const pick = h('select', { class: 'field', 'aria-label': label },
-    h('option', { value: '' }, none), own,
+    base, own,
     Object.entries(FONTS).map(([name, list]) => h('optgroup', { label: name }, list.map(f => h('option', { value: f }, f)))),
     h('option', { value: '?' }, 'Andere Google-Schrift …'))
   const known = Object.values(FONTS).flat()
@@ -156,6 +159,7 @@ function fontPicker(o, k = 'font', label = 'Schriftart', none = 'Standard') {
   })
   live(() => {
     const f = o()[k]
+    base.hidden = base.disabled = hide && !!f
     own.hidden = own.disabled = !f || known.includes(f)
     own.value = own.textContent = own.hidden ? '' : f
     if (more.hidden) pick.value = f
@@ -810,10 +814,10 @@ function buildInspector() {
 
   section('text', 'type', 'Text', 'quote', () => [
     editor('Zitat', () => cur, 'text'),
-    row('Schriftart', fontPicker(() => cur, 'font', 'Schriftart', 'System, schmal')),
+    row('Schriftart', fontPicker(() => cur, 'font', 'Schriftart', 'System, schmal', !PLASTICFOLK)),
     h('label', { class: 'labelled' }, 'Sprecher', field('Sprecher', () => cur.by, (v) => { cur.by = v; changed(); fontsSoon() }, { maxlength: 120 }),
       when(() => isStrip(cur) && cur.by.trim(), h('small', {}, 'Steht erst ab zwei Noppen Höhe auf der Fliese'))),
-    row('Schriftart', fontPicker(() => cur, 'byFont', 'Schriftart des Sprechers', 'System, schmal')),
+    row('Schriftart', fontPicker(() => cur, 'byFont', 'Schriftart des Sprechers', 'System, schmal', !PLASTICFOLK)),
     row('Größe', slider('Schriftgröße', { min: LIMITS.text[0], max: LIMITS.text[1], unit: 'mm', digits: 1, log: true,
       auto: btn({ text: 'Auto', pressed: () => cur.textSize === null, onclick: () => { cur.textSize = cur.textSize === null ? round(fitOf(cur)?.size ?? 4) : null; changed() } }) },
     () => cur.textSize ?? fitOf(cur)?.size ?? 4, n => scaleTo('text', n))),
@@ -830,7 +834,11 @@ function buildInspector() {
         const el = h('button', { type: 'button', class: 'emb', title: key ? EMBLEMS[key].label : 'Kein Emblem', 'aria-label': key ? EMBLEMS[key].label : 'Kein Emblem', onclick: () => { Object.assign(e(), { key, img: null }); changed() } })
         if (key) el.append(h('img', { alt: '', src: `data:image/svg+xml,${encodeURIComponent(emblemSvg(key, '#4a4a3c'))}` }))
         else el.innerHTML = icon('x')
-        live(() => el.setAttribute('aria-pressed', !e().img && e().key === key))
+        live(() => {
+          const on = !e().img && e().key === key
+          el.setAttribute('aria-pressed', on)
+          el.hidden = !(PLASTICFOLK || on || !key || key === 'strawhat')
+        })
         return el
       })),
     slot('Eigenes', () => e().img, (img) => { Object.assign(e(), { img, key: null }); changed() }),
