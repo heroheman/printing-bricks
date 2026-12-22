@@ -15,8 +15,8 @@ Eine statische Seite: HTML, CSS und JavaScript-Module, ohne Build und ohne Abhä
 
 Projekte und Bilder liegen nur in diesem Browser (IndexedDB). Safari kann sie löschen, wenn die Seite
 sieben Tage nicht besucht wird. **Sichern** legt alles in eine Datei, **Einlesen** holt es zurück und
-nimmt auch den Export aus dem Plasticfolk-Druckeditor. Wird eine Google-Schrift gewählt, lädt der
-Browser sie bei Google.
+nimmt auch den Export aus dem Plasticfolk-Druckeditor. Google-Schriften lädt der
+Browser bei Google, auch Roboto und Nunito, mit denen ein neues Zitat beginnt.
 
 ## Lokal starten
 

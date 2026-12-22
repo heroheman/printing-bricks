@@ -228,7 +228,7 @@ export function fresh(kind, id = newId()) {
         limit: { on: false, total: 6, side: 'right', at: 'bottom', scale: 1, dx: 0, dy: 0, alpha: 1, ...groundOf('yellow') },
       }
     : {
-        ...base, size: '2x8', text: '**It’s a trap!**', by: 'Ackbar, Admiral', lang: 'en', font: '', textSize: null, align: 'center', dx: 0, dy: 0,
+        ...base, size: '2x8', text: '**It’s a trap!**', by: 'Ackbar, Admiral', lang: 'en', font: 'Roboto', byFont: 'Nunito', textSize: null, align: 'center', dx: 0, dy: 0,
         // ink null: the plate has no ground of its own and follows the tile's ink
         logo: plate({ ...groundOf('clear'), ink: null }), word: word({ ...groundOf('clear'), ink: null }),
         emblem: { key: null, img: null, alpha: 0.14, scale: 1, cover: false, dx: 0, dy: 0, ink: null },
@@ -265,6 +265,8 @@ export function clean(raw) {
   over(d, { ...raw, id: d.id })
   if (!SIZES.some(s => s.key === raw.size) || (d.kind === 'quote' && !QUOTE_SIZES.includes(d.size))) d.size = fresh(d.kind).size
   if (d.ink === null) d.ink = '#23200f'
+  // from before the speaker had a face of their own: both stay in the one it was set in
+  if (d.kind === 'quote' && raw.byFont === undefined) d.byFont = d.font = typeof raw.font === 'string' ? d.font : ''
   if (old && d.kind === 'image') {
     if (raw.logo) over(d.word, raw.logo)
     d.brand = !!raw.logo?.on

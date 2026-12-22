@@ -54,7 +54,8 @@ function widthOf(text, font, spacing = 0) {
   if (hasSpacing) ruler.letterSpacing = `${spacing * EM}px`
   return ruler.measureText(text).width / EM
 }
-const measurer = family => (text, run) => widthOf(text, fontOf(EM, family, run))
+const measurer = (family, byFamily) => (text, run) => widthOf(text, fontOf(EM, run?.by ? byFamily : family, run))
+const facesOf = d => [familyOf(d.font, CONDENSED), familyOf(d.byFont, CONDENSED)]
 /** the baseline below a line's middle, in em, as a browser centres a line in its box */
 function baseline(font) {
   ruler.font = font
@@ -79,10 +80,10 @@ const last = new Map()
 export function fitOf(d) {
   const strip = isStrip(d)
   const room = roomOf(d)
-  const key = JSON.stringify([d.text, d.by, d.lang, d.font, d.textSize, room, strip, fontRound])
+  const key = JSON.stringify([d.text, d.by, d.lang, d.font, d.byFont, d.textSize, room, strip, fontRound])
   if (last.get(d.id)?.key !== key) {
     const q = { text: d.text, by: d.by, lang: d.lang, size: d.textSize }
-    last.set(d.id, { key, fit: (strip ? fitStrip : fitQuote)(q, room, measurer(familyOf(d.font, CONDENSED))) })
+    last.set(d.id, { key, fit: (strip ? fitStrip : fitQuote)(q, room, measurer(...facesOf(d))) })
   }
   return last.get(d.id).fit
 }
@@ -226,8 +227,8 @@ function parts(d) {
     const fit = fitOf(d)
     if (fit) {
       const room = roomOf(d)
-      const family = familyOf(d.font, CONDENSED)
-      const by = s => measurer(family)(s, { by: true }) * fit.bySize
+      const [family, byFamily] = facesOf(d)
+      const by = s => measurer(family, byFamily)(s, { by: true }) * fit.bySize
       const heights = fit.lines.map(l => l.scale * fit.size * 1.04)
       const gap = fit.byLines.length ? fit.size * 0.35 : 0
       const h = heights.reduce((n, x) => n + x, 0) + gap + fit.byLines.length * fit.bySize * 1.1
@@ -246,7 +247,7 @@ function parts(d) {
           y += heights[i]
         })
         y += gap
-        for (const l of fit.byLines) { type(ctx, l, from(by(l)), y + fit.bySize * 0.55, fit.bySize, family, { by: true }, d.ink); y += fit.bySize * 1.1 }
+        for (const l of fit.byLines) { type(ctx, l, from(by(l)), y + fit.bySize * 0.55, fit.bySize, byFamily, { by: true }, d.ink); y += fit.bySize * 1.1 }
       })
     }
     if (isStrip(d)) {

@@ -53,6 +53,10 @@ test('a design out of a file is made safe', () => {
 test('the admin editor\'s export opens', () => {
   const q = clean({ id: 'q', name: 'Q', kind: 'quote', size: '2x4', ground: 'yellow', bg: '#f2cd37', ink: '#23200f', text: 'Martha!', by: 'Batman', lang: 'en' })
   assert.equal(q.text, '**Martha!**')
+  // set before the speaker had a face of their own: it keeps its look
+  assert.deepEqual([q.font, q.byFont], ['', ''])
+  const { byFont, ...older } = { ...fresh('quote'), font: 'Lora' }
+  assert.equal(clean(older).byFont, 'Lora')
   assert.equal(clean({ kind: 'image', logo: { on: false } }).brand, false)
   const i = clean({ id: 'i', name: 'I', kind: 'image', size: '4x4', ground: 'white', bg: '#f4f3ee', ink: '#23200f', image: { upload: 'k', x: 1, y: 2, zoom: 3 }, logo: { on: true, shape: 'box', pos: 'left', more: 'x flrnz', ground: 'blue', bg: '#0a3463', ink: '#ffffff' }, limit: { total: 5, shown: true, side: 'left' } })
   assert.deepEqual([i.logo.shape, i.word.more, i.limit.on, i.limit.bg, i.image.upload], ['box', 'x flrnz', true, '#0a3463', 'k'])

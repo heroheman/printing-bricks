@@ -118,7 +118,7 @@ function toast(text, undo, bad) {
 
 /* ---- fonts ---- */
 async function fonts(d) {
-  const all = await Promise.all([loadFont(d.font, d.text + d.by), loadFont(d.title?.font, d.title?.text)])
+  const all = await Promise.all([loadFont(d.font, d.text), loadFont(d.byFont, d.by), loadFont(d.title?.font, d.title?.text)])
   fontsChanged()
   refresh()
   drawThumbs()
@@ -126,21 +126,22 @@ async function fonts(d) {
 }
 document.fonts.addEventListener('loadingdone', () => { fontsChanged(); refresh(); drawThumbs() })
 
-function fontPicker(o) {
+function fontPicker(o, k = 'font', label = 'Schriftart', none = 'Standard') {
   const own = h('option', {}, '')
-  const pick = h('select', { class: 'field', 'aria-label': 'Schriftart' },
-    h('option', { value: '' }, 'Standard'), own,
+  const pick = h('select', { class: 'field', 'aria-label': label },
+    h('option', { value: '' }, none), own,
     Object.entries(FONTS).map(([name, list]) => h('optgroup', { label: name }, list.map(f => h('option', { value: f }, f)))),
     h('option', { value: '?' }, 'Andere Google-Schrift …'))
   const known = Object.values(FONTS).flat()
   const name = h('input', { class: 'field', 'aria-label': 'Name der Google-Schrift', placeholder: 'Name bei Google Fonts', autocomplete: 'off' })
   const use = async (font) => {
-    const [d, old] = [cur, o().font]
-    o().font = font
+    const [d, old] = [cur, o()[k]]
+    o()[k] = font
     changed()
-    if (await fonts(d) || cur !== d || o().font !== font) return
+    const [ok] = await Promise.all([loadFont(font), fonts(d)])
+    if (ok || cur !== d || o()[k] !== font) return
     toast(navigator.onLine ? `„${font}“ gibt es bei Google Fonts nicht` : 'Ohne Internet lassen sich keine Schriften laden', null, true)
-    o().font = old
+    o()[k] = old
     changed()
   }
   const more = h('form', { class: 'pair', hidden: true, onsubmit: (e) => {
@@ -154,7 +155,7 @@ function fontPicker(o) {
     else name.focus()
   })
   live(() => {
-    const f = o().font
+    const f = o()[k]
     own.hidden = own.disabled = !f || known.includes(f)
     own.value = own.textContent = own.hidden ? '' : f
     if (more.hidden) pick.value = f
@@ -809,9 +810,10 @@ function buildInspector() {
 
   section('text', 'type', 'Text', 'quote', () => [
     editor('Zitat', () => cur, 'text'),
-    h('label', { class: 'labelled' }, 'Sprecher', field('Sprecher', () => cur.by, (v) => { cur.by = v; changed() }, { maxlength: 120 }),
+    row('Schriftart', fontPicker(() => cur, 'font', 'Schriftart', 'System, schmal')),
+    h('label', { class: 'labelled' }, 'Sprecher', field('Sprecher', () => cur.by, (v) => { cur.by = v; changed(); fontsSoon() }, { maxlength: 120 }),
       when(() => isStrip(cur) && cur.by.trim(), h('small', {}, 'Steht erst ab zwei Noppen Höhe auf der Fliese'))),
-    row('Schriftart', fontPicker(() => cur)),
+    row('Schriftart', fontPicker(() => cur, 'byFont', 'Schriftart des Sprechers', 'System, schmal')),
     row('Größe', slider('Schriftgröße', { min: LIMITS.text[0], max: LIMITS.text[1], unit: 'mm', digits: 1, log: true,
       auto: btn({ text: 'Auto', pressed: () => cur.textSize === null, onclick: () => { cur.textSize = cur.textSize === null ? round(fitOf(cur)?.size ?? 4) : null; changed() } }) },
     () => cur.textSize ?? fitOf(cur)?.size ?? 4, n => scaleTo('text', n))),
@@ -925,7 +927,7 @@ async function init() {
   }
   const open = store.note.get('open')
   show(designs.find(d => d.id === open) ?? designs[0] ?? start('image'))
-  for (const d of designs) if (d.font || d.title?.font) void fonts(d)
+  for (const d of designs) if (d.font || d.byFont || d.title?.font) void fonts(d)
   void sweep()
 }
 /** uploads no design uses any more; a day's grace for the undo and for another tab */
