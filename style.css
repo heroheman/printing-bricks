@@ -184,7 +184,7 @@ input[type="range"] { width: 100%; min-width: 0; height: var(--hit); margin: 0; 
 .ruler { color: var(--muted); white-space: nowrap; }
 .warn { flex: 1; min-width: 0; color: var(--neg); font-weight: 600; }
 .under { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); background: var(--card); }
-.chips { flex: 1; min-width: 0; display: flex; gap: var(--sp-1); overflow-x: auto; padding: 3px; margin: -3px; scrollbar-width: thin; }
+.chips { flex: 1; min-width: 0; display: flex; gap: var(--sp-1); overflow-x: auto; padding: 3px 3px 10px; margin: -3px -3px -10px; scrollbar-width: thin; }
 .chips .btn { flex: none; font-variant-numeric: tabular-nums; }
 
 /* ---- inspector ---- */

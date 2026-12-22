@@ -451,6 +451,7 @@ function thumb(d) {
   const el = thumbs.get(d.id)
   if (!el) return
   const g = gridOf(d)
+  el.nextSibling.lastChild.textContent = `${KINDS[d.kind]} · ${g.at.length > 1 ? `${g.cols} × ${g.rows} · ` : ''}${sizeOf(d.size).label}`
   const z = Math.min(el.width / g.w, el.height / g.h)
   const c = el.getContext('2d')
   c.setTransform(1, 0, 0, 1, 0, 0)
@@ -495,10 +496,9 @@ function drawShelf() {
   list.replaceChildren(...designs.map((d) => {
     const pic = h('canvas', { width: 104, height: 84 })
     thumbs.set(d.id, pic)
-    const g = gridOf(d)
     return h('li', { 'data-id': d.id, draggable: true, class: d === cur ? 'is-on' : '' },
       h('button', { type: 'button', class: 'open', 'aria-current': d === cur ? 'true' : null, onclick: () => show(d) }, pic,
-        h('span', { class: 'meta' }, h('strong', {}, d.name || 'Ohne Namen'), h('small', {}, `${KINDS[d.kind]} · ${g.at.length > 1 ? `${g.cols} × ${g.rows} · ` : ''}${sizeOf(d.size).label}`))),
+        h('span', { class: 'meta' }, h('strong', {}, d.name || 'Ohne Namen'), h('small'))),
       btn({ icon: 'copy', label: `${d.name} duplizieren`, class: 'is-ghost', onclick: () => duplicate(d) }),
       btn({ icon: 'trash-2', label: `${d.name} löschen`, class: 'is-ghost', onclick: () => remove(d) }))
   }))
@@ -699,6 +699,10 @@ function drawTabs() {
 
 const SPOTS = [['left', 'Links'], ['center', 'Mitte'], ['right', 'Rechts']]
 const ENDS = [['top', 'Oben'], ['bottom', 'Unten']]
+/** picking a place puts a part there, whatever it was shifted by before */
+const places = (o, spots, k) => h('div', { class: 'stack' },
+  seg('Platz', spots, () => o()[k], (v) => { Object.assign(o(), { [k]: v, dx: 0 }); changed() }),
+  when(() => !isStrip(cur), seg('Höhe', ENDS, () => o().at, (v) => { Object.assign(o(), { at: v, dy: 0 }); changed() })))
 const scaleRow = (label, part) => row(label, slider(label, { min: LIMITS.scale[0], max: LIMITS.scale[1], view: 100, unit: '%', log: true, reset: 1 }, () => cur[part()].scale, n => scaleTo(part(), n)))
 
 /** a textarea that takes Markdown, with buttons for those who do not know it by heart */
@@ -824,7 +828,7 @@ function buildInspector() {
     when(() => cur.split, seg('Einstellungen für', [['logo', 'Logo'], ['word', 'Wortmarke']], () => plateTab, (v) => { plateTab = v; sel = v; refresh() })),
     when(() => cur.split ? p().on : cur.logo.on || cur.word.on, h('div', { class: 'stack' },
       scaleRow('Größe', part),
-      row('Platz', h('div', { class: 'stack' }, seg('Platz', SPOTS, () => p().pos, v => { p().pos = v; changed() }), when(() => !isStrip(cur), seg('Höhe', ENDS, () => p().at, v => { p().at = v; changed() })))),
+      row('Platz', places(p, SPOTS, 'pos')),
       row('Versatz', nudges(part)),
       row('Form', seg('Form', [['pill', 'Pille'], ['box', 'Eckig'], ['band', 'Band']], () => p().shape, v => { p().shape = v; changed() })),
       ground(p, (g) => { Object.assign(p(), g); changed() }, { fade: true, follow: () => cur.ink }),
@@ -851,7 +855,7 @@ function buildInspector() {
     live(() => { if (document.activeElement !== total) total.value = m().total })
     return [
       row('Gesamt', h('label', { class: 'numbox is-lead' }, h('span', {}, '/'), total)),
-      row('Platz', h('div', { class: 'stack' }, seg('Platz', [SPOTS[0], SPOTS[2]], () => m().side, set(m, 'side')), seg('Höhe', ENDS, () => m().at, set(m, 'at')))),
+      row('Platz', places(m, [SPOTS[0], SPOTS[2]], 'side')),
       scaleRow('Größe', () => 'limit'),
       row('Versatz', nudges(() => 'limit')),
       ground(m, (g) => { Object.assign(m(), g); changed() }, { fade: true, follow: () => cur.ink }),

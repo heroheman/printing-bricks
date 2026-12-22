@@ -111,7 +111,7 @@ function plateOf(d, part, has, unit) {
   if (has.includes('logo')) {
     const img = d.logo.img ? upload(d.logo.img) : mark()
     const h = LOCKUP.mark * z
-    bits.push({ img, w: img ? h * img.naturalWidth / img.naturalHeight : h, h })
+    bits.push({ img, w: img ? h * img.naturalWidth / img.naturalHeight : h, h, close: true })
   }
   if (has.includes('word')) {
     const w = d.word
@@ -129,11 +129,12 @@ function plateOf(d, part, has, unit) {
   const inner = bits.reduce((n, b, i) => n + b.w + (i ? b.gap || LOCKUP.gap * z : 0), 0)
   const bare = d.kind === 'quote' && !p.bg
   const pad = bare ? { y: 0, l: 0, r: 0 } : PAD[p.shape]
-  // text at the left end wants the right end's room
-  const l = bits[0].t ? pad.r : pad.l
+  // the mark sits close to an end, text wants more room there
+  const end = b => b.close ? pad.l : pad.r
+  const l = end(bits[0])
   return {
     part, bits, z, bg: p.bg, alpha: p.alpha, shape: p.shape, dx: p.dx, dy: p.dy, pos: p.shape === 'band' && !bare ? 'center' : p.pos, at: p.at, band: p.shape === 'band' && !bare,
-    pl: l * z, w: inner + (l + pad.r) * z, h: Math.max(...bits.map(b => b.h)) + 2 * pad.y * z,
+    pl: l * z, w: inner + (l + end(bits.at(-1))) * z, h: Math.max(...bits.map(b => b.h)) + 2 * pad.y * z,
   }
 }
 const radius = (shape, h, box) => shape === 'pill' ? h / 2 : shape === 'band' ? 0 : box
