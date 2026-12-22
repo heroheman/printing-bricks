@@ -97,6 +97,7 @@ const TRACK = -0.034
 
 /** the logo and the wordmark as plates: one together, or one each */
 function plates(d, unit) {
+  if (!d.brand) return []
   const items = { logo: d.logo.on, word: d.word.on }
   if (d.split) return ['logo', 'word'].filter(p => items[p]).map(p => plateOf(d, p, [p], unit))
   const both = ['logo', 'word'].filter(p => items[p] && !(isStrip(d) && p === 'word' && items.logo))

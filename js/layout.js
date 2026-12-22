@@ -214,7 +214,7 @@ const plate = more => ({ on: true, img: null, shape: 'pill', pos: 'center', at: 
 const word = more => ({ ...plate(more), more: '', moreAt: 'after', moreInk: null, tld: null })
 
 export function fresh(kind, id = newId()) {
-  const base = { id, kind, name: kind === 'image' ? 'Bild' : 'Zitat', fileName: '', pos: 0, changed: 0, rot: false, cols: 1, rows: 1, split: false, ...groundOf('white') }
+  const base = { id, kind, name: kind === 'image' ? 'Bild' : 'Zitat', fileName: '', pos: 0, changed: 0, rot: false, cols: 1, rows: 1, brand: true, split: false, ...groundOf('white') }
   return kind === 'image'
     ? {
         ...base, size: '4x4', image: { upload: null, x: 0, y: 0, zoom: 1, flipX: false, flipY: false },
@@ -262,7 +262,8 @@ export function clean(raw) {
   if (d.ink === null) d.ink = '#23200f'
   if (old && d.kind === 'image') {
     if (raw.logo) over(d.word, raw.logo)
-    else d.logo.on = d.word.on = false
+    d.brand = !!raw.logo?.on
+    d.logo.on = d.word.on = true
     if (raw.limit) {
       d.limit.on = !!raw.limit.shown
       if (!raw.limit.ink) Object.assign(d.limit, { ground: d.logo.ground, bg: d.logo.bg, ink: d.logo.ink })

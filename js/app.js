@@ -843,7 +843,7 @@ function buildInspector() {
         h('div', { class: 'inks' },
           when(() => !cur.word.img, ink('.app', () => cur.word.tld, set(() => cur.word, 'tld'), () => isDark(p().bg ?? (isImage() ? null : cur.bg)) ? '#9c9ca6' : '#8a8474')),
           when(() => cur.word.more.trim(), ink('Zusatz', () => cur.word.moreInk, set(() => cur.word, 'moreInk'), () => p().ink ?? cur.ink))))))),
-  ])
+  ], { get: () => cur.brand, set: (v) => { cur.brand = v; if (!v && (sel === 'logo' || sel === 'word')) sel = null } })
 
   const t = () => cur.title
   section('title', 'type', 'Titel', 'image', () => [
