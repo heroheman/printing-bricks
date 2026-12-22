@@ -80,9 +80,9 @@ const last = new Map()
 export function fitOf(d) {
   const strip = isStrip(d)
   const room = roomOf(d)
-  const key = JSON.stringify([d.text, d.by, d.lang, d.font, d.byFont, d.textSize, room, strip, fontRound])
+  const key = JSON.stringify([d.text, d.by, d.lang, d.font, d.byFont, d.textSize, d.bySize, room, strip, fontRound])
   if (last.get(d.id)?.key !== key) {
-    const q = { text: d.text, by: d.by, lang: d.lang, size: d.textSize }
+    const q = { text: d.text, by: d.by, lang: d.lang, size: d.textSize, bySize: d.bySize }
     last.set(d.id, { key, fit: (strip ? fitStrip : fitQuote)(q, room, measurer(...facesOf(d))) })
   }
   return last.get(d.id).fit
@@ -232,11 +232,13 @@ function parts(d) {
       const heights = fit.lines.map(l => l.scale * fit.size * 1.04)
       const gap = fit.byLines.length ? fit.size * 0.35 : 0
       const h = heights.reduce((n, x) => n + x, 0) + gap + fit.byLines.length * fit.bySize * 1.1
-      const w = Math.max(...fit.lines.map(l => l.w * fit.size), ...fit.byLines.map(by))
       const strip = isStrip(d)
+      // set to two sides, the text and the speaker share the whole room
+      const apart = fit.byLines.length && d.byAlign !== d.align
+      const w = Math.max(...fit.lines.map(l => l.w * fit.size), ...fit.byLines.map(by), apart ? room.w : 0)
       const x0 = strip ? (g.w - w) / 2 : room.x + { left: 0, center: (room.w - w) / 2, right: room.w - w }[d.align]
       add({ part: 'text', dx: d.dx, dy: d.dy }, x0, room.y + (room.h - h) / 2, w, h, (ctx, r) => {
-        const from = lw => r.x + { left: 0, center: (r.w - lw) / 2, right: r.w - lw }[d.align]
+        const from = (lw, align = d.align) => r.x + { left: 0, center: (r.w - lw) / 2, right: r.w - lw }[align]
         let y = r.y
         fit.lines.forEach((l, i) => {
           let x = from(l.w * fit.size)
@@ -247,7 +249,7 @@ function parts(d) {
           y += heights[i]
         })
         y += gap
-        for (const l of fit.byLines) { type(ctx, l, from(by(l)), y + fit.bySize * 0.55, fit.bySize, byFamily, { by: true }, d.ink); y += fit.bySize * 1.1 }
+        for (const l of fit.byLines) { type(ctx, l, from(by(l), d.byAlign), y + fit.bySize * 0.55, fit.bySize, byFamily, { by: true }, d.ink); y += fit.bySize * 1.1 }
       })
     }
     if (isStrip(d)) {

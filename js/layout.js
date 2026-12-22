@@ -159,10 +159,10 @@ function lonely(lines, paras) {
 
 /**
  * A quote in a room of `room.w` × `room.h` mm: as large as fits, capped at twice the word size,
- * or at `size` where one is set. `ok` is false where it does not fit; it is drawn all the same.
+ * or at `size` where one is set; the speaker goes along with it, or stays at `bySize`. `ok` is false where it does not fit; it is drawn all the same.
  * `measure(text, run)` gives a text's width in em.
  */
-export function fitQuote({ text, by = '', lang = 'en', size: set = null }, room, measure) {
+export function fitQuote({ text, by = '', lang = 'en', size: set = null, bySize: bySet = null }, room, measure) {
   if (!text.trim()) return null
   const paras = wordsOf(text, lang, measure)
   const space = measure(' ', {})
@@ -171,12 +171,13 @@ export function fitQuote({ text, by = '', lang = 'en', size: set = null }, room,
   const speaker = (size) => {
     if (!by) return { lines: [], k: 0.55, ok: true }
     const one = `– ${by}`
-    const k = Math.min(0.55, room.w / (byEm(one) * size))
-    if (k >= 0.4) return { lines: [one], k, ok: true }
+    const most = bySet ? bySet / size : 0.55
+    const k = Math.min(most, room.w / (byEm(one) * size))
+    if (k >= (bySet ? most : 0.4)) return { lines: [one], k, ok: true }
     // broken only between the name and the role, never inside a name
     const comma = by.indexOf(', ')
     const lines = comma > 0 ? [`– ${by.slice(0, comma + 1)}`, by.slice(comma + 2)] : [one]
-    return { lines, k: 0.55, ok: lines.every(l => byEm(l) * size * 0.55 <= room.w) }
+    return { lines, k: most, ok: lines.every(l => byEm(l) * size * most <= room.w) }
   }
   const at = (size) => {
     const lines = balanced(paras, room.w / size, space)
@@ -228,7 +229,7 @@ export function fresh(kind, id = newId()) {
         limit: { on: false, total: 6, side: 'right', at: 'bottom', scale: 1, dx: 0, dy: 0, alpha: 1, ...groundOf('yellow') },
       }
     : {
-        ...base, size: '2x8', text: '**It’s a trap!**', by: 'Ackbar, Admiral', lang: 'en', font: 'Roboto', byFont: 'Nunito', textSize: null, align: 'center', dx: 0, dy: 0,
+        ...base, size: '2x8', text: '**It’s a trap!**', by: 'Ackbar, Admiral', lang: 'en', font: 'Roboto', byFont: 'Nunito', textSize: null, align: 'center', bySize: null, byAlign: 'center', dx: 0, dy: 0,
         // ink null: the plate has no ground of its own and follows the tile's ink
         logo: plate({ ...groundOf('clear'), ink: null }), word: word({ ...groundOf('clear'), ink: null }),
         emblem: { key: null, img: null, alpha: 0.14, scale: 1, cover: false, dx: 0, dy: 0, ink: null },
@@ -236,8 +237,8 @@ export function fresh(kind, id = newId()) {
 }
 
 const HEX = /^#[0-9a-f]{6}$/i
-const RANGES = { zoom: LIMITS.zoom, scale: LIMITS.scale, size: LIMITS.text, textSize: LIMITS.text, x: LIMITS.shift, y: LIMITS.shift, dx: LIMITS.shift, dy: LIMITS.shift, alpha: [0, 1], cols: [1, MAX_GRID], rows: [1, MAX_GRID], total: LIMITS.total }
-const PICKS = { shape: ['pill', 'box', 'band'], pos: ['left', 'center', 'right'], at: ['top', 'bottom'], side: ['left', 'right'], moreAt: ['before', 'after'], lang: ['en', 'de', 'none'], align: ['left', 'center', 'right'], ground: [...GROUNDS.map(g => g.key), 'custom'] }
+const RANGES = { zoom: LIMITS.zoom, scale: LIMITS.scale, size: LIMITS.text, textSize: LIMITS.text, bySize: LIMITS.text, x: LIMITS.shift, y: LIMITS.shift, dx: LIMITS.shift, dy: LIMITS.shift, alpha: [0, 1], cols: [1, MAX_GRID], rows: [1, MAX_GRID], total: LIMITS.total }
+const PICKS = { shape: ['pill', 'box', 'band'], pos: ['left', 'center', 'right'], at: ['top', 'bottom'], side: ['left', 'right'], moreAt: ['before', 'after'], lang: ['en', 'de', 'none'], align: ['left', 'center', 'right'], byAlign: ['left', 'center', 'right'], ground: [...GROUNDS.map(g => g.key), 'custom'] }
 const LONG = { text: 2000 }
 /** `raw` laid over a fresh design, field by field, and only where it is what the field holds */
 function over(base, raw) {
@@ -247,7 +248,7 @@ function over(base, raw) {
     if (v === undefined || k === 'kind') continue
     if (was && typeof was === 'object') over(was, v)
     else if (['bg', 'ink', 'moreInk', 'tld'].includes(k)) { if (v === null || HEX.test(v)) base[k] = v }
-    else if (typeof was === 'number' || k === 'textSize') {
+    else if (typeof was === 'number' || k === 'textSize' || k === 'bySize') {
       if (!Number.isFinite(v)) continue
       const [lo, hi] = RANGES[k] ?? [-Infinity, Infinity]
       base[k] = clamp(['cols', 'rows', 'total'].includes(k) ? Math.trunc(v) : v, lo, hi)
@@ -267,6 +268,7 @@ export function clean(raw) {
   if (d.ink === null) d.ink = '#23200f'
   // from before the speaker had a face of their own: both stay in the one it was set in
   if (d.kind === 'quote' && raw.byFont === undefined) d.byFont = d.font = typeof raw.font === 'string' ? d.font : ''
+  if (d.kind === 'quote' && raw.byAlign === undefined) d.byAlign = d.align
   if (old && d.kind === 'image') {
     if (raw.logo) over(d.word, raw.logo)
     d.brand = !!raw.logo?.on

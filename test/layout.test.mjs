@@ -37,6 +37,9 @@ test('a quote fills its room and never leaves it', () => {
   assert.ok(f.ok && f.lines.every(l => l.w * f.size <= room.w))
   assert.ok(lines(f)[0].startsWith('„') && lines(f).at(-1).endsWith('“'))
   assert.equal(fitQuote({ text: 'Hi', size: 9 }, room, measure).size, 9)
+  const own = fitQuote({ text: 'Hi', by: 'Yoda', bySize: 4 }, room, measure)
+  assert.ok(own.ok && Math.abs(own.bySize - 4) < 1e-9 && own.size < fitQuote({ text: 'Hi', by: 'Yoda' }, room, measure).size)
+  assert.equal(fitQuote({ text: 'Hi', by: 'Yoda', bySize: 40 }, room, measure).ok, false)
   assert.equal(fitQuote({ text: 'word '.repeat(200) }, room, measure).ok, false)
   assert.equal(fitQuote({ text: 'one two\nthree' }, room, measure).lines.length, 2)
   assert.equal(fitStrip({ text: '**one**\ntwo' }, { w: 20, h: 7.8 }, measure).lines.length, 1)
@@ -55,8 +58,8 @@ test('the admin editor\'s export opens', () => {
   assert.equal(q.text, '**Martha!**')
   // set before the speaker had a face of their own: it keeps its look
   assert.deepEqual([q.font, q.byFont], ['', ''])
-  const { byFont, ...older } = { ...fresh('quote'), font: 'Lora' }
-  assert.equal(clean(older).byFont, 'Lora')
+  const { byFont, byAlign, ...older } = { ...fresh('quote'), font: 'Lora', align: 'left' }
+  assert.deepEqual([clean(older).byFont, clean(older).byAlign], ['Lora', 'left'])
   assert.equal(clean({ kind: 'image', logo: { on: false } }).brand, false)
   const i = clean({ id: 'i', name: 'I', kind: 'image', size: '4x4', ground: 'white', bg: '#f4f3ee', ink: '#23200f', image: { upload: 'k', x: 1, y: 2, zoom: 3 }, logo: { on: true, shape: 'box', pos: 'left', more: 'x flrnz', ground: 'blue', bg: '#0a3463', ink: '#ffffff' }, limit: { total: 5, shown: true, side: 'left' } })
   assert.deepEqual([i.logo.shape, i.word.more, i.limit.on, i.limit.bg, i.image.upload], ['box', 'x flrnz', true, '#0a3463', 'k'])

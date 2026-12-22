@@ -799,6 +799,11 @@ const brand = part => (key) => {
   changed()
 }
 
+const aligns = (label, o, k) => seg(label, [['left', 'Linksbündig', 'align-left'], ['center', 'Zentriert', 'align-center'], ['right', 'Rechtsbündig', 'align-right']], () => o()[k], set(o, k))
+/** a size in mm that is null while it follows the room */
+const textSize = (label, k, now, to) => row('Größe', slider(label, { min: LIMITS.text[0], max: LIMITS.text[1], unit: 'mm', digits: 1, log: true,
+  auto: btn({ text: 'Auto', 'aria-label': `${label} automatisch`, pressed: () => cur[k] === null, onclick: () => { cur[k] = cur[k] === null ? round(now()) : null; changed() } }) }, () => cur[k] ?? now(), to))
+
 function buildInspector() {
   const im = () => cur.image
   section('picture', 'image', 'Bild', 'image', () => [
@@ -814,15 +819,16 @@ function buildInspector() {
   section('text', 'type', 'Text', 'quote', () => [
     editor('Zitat', () => cur, 'text'),
     row('Schriftart', fontPicker(() => cur, 'font', 'Schriftart', 'System, schmal', STAND_IN.font)),
+    textSize('Schriftgröße', 'textSize', () => fitOf(cur)?.size ?? 4, n => scaleTo('text', n)),
+    when(() => !isStrip(cur), row('Satz', aligns('Ausrichtung', () => cur, 'align'))),
+    row('Zeichen', seg('Anführungszeichen', [['en', '“ ”'], ['de', '„ “'], ['none', 'Ohne']], () => cur.lang, set(() => cur, 'lang'))),
+    row('Versatz', nudges(() => 'text')),
     h('label', { class: 'labelled' }, 'Sprecher', field('Sprecher', () => cur.by, (v) => { cur.by = v; changed(); fontsSoon() }, { maxlength: 120 }),
       when(() => isStrip(cur) && cur.by.trim(), h('small', {}, 'Steht erst ab zwei Noppen Höhe auf der Fliese'))),
     row('Schriftart', fontPicker(() => cur, 'byFont', 'Schriftart des Sprechers', 'System, schmal', STAND_IN.byFont)),
-    row('Größe', slider('Schriftgröße', { min: LIMITS.text[0], max: LIMITS.text[1], unit: 'mm', digits: 1, log: true,
-      auto: btn({ text: 'Auto', pressed: () => cur.textSize === null, onclick: () => { cur.textSize = cur.textSize === null ? round(fitOf(cur)?.size ?? 4) : null; changed() } }) },
-    () => cur.textSize ?? fitOf(cur)?.size ?? 4, n => scaleTo('text', n))),
-    when(() => !isStrip(cur), row('Satz', seg('Ausrichtung', [['left', 'Linksbündig', 'align-left'], ['center', 'Zentriert', 'align-center'], ['right', 'Rechtsbündig', 'align-right']], () => cur.align, set(() => cur, 'align')))),
-    row('Zeichen', seg('Anführungszeichen', [['en', '“ ”'], ['de', '„ “'], ['none', 'Ohne']], () => cur.lang, set(() => cur, 'lang'))),
-    row('Versatz', nudges(() => 'text')),
+    when(() => !isStrip(cur) && cur.by.trim(), h('div', { class: 'stack' },
+      textSize('Schriftgröße des Sprechers', 'bySize', () => fitOf(cur)?.bySize || 2.5, (n) => { cur.bySize = round(clamp(n, ...LIMITS.text)); changed() }),
+      row('Satz', aligns('Ausrichtung des Sprechers', () => cur, 'byAlign')))),
   ])
 
   const e = () => cur.emblem
