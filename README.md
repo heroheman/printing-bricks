@@ -6,6 +6,7 @@ Eine statische Seite: HTML, CSS und JavaScript-Module, ohne Build und ohne Abhä
 ## Benutzen
 
 - **Bild:** hochladen, einfügen oder hineinziehen. Fliesen an allen vier Seiten anfügen, bis 6 × 6.
+- **Laden:** jede Fliese einzeln (mehrere als ZIP) oder alles als ein durchgehendes Bild.
 - **Zitat:** Text in Markdown. `**fett**`, `*kursiv*`, `~~durchgestrichen~~`, `#` und `##` für größere Zeilen.
 - **Verschieben:** ziehen oder Pfeiltasten. **Skalieren:** Griff, zwei Finger, `+` und `-` oder der Regler.
 - **Tasten:** `Strg/Cmd+Z` rückgängig, `Strg/Cmd+S` Druckdatei laden, im Text `Strg/Cmd+B` und `Strg/Cmd+I`.

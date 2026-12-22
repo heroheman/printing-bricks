@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { crc32, withDpi, zip } from '../js/files.js'
-import { clean, fileNames, fitQuote, fitStrip, fresh, gridOf, parseMd, plain, PX_MM, SIZES } from '../js/layout.js'
+import { clean, fileNames, fitQuote, fitStrip, fresh, gridOf, parseMd, plain, PX_MM, SIZES, wholeScale } from '../js/layout.js'
 
 const measure = t => t.length * 0.5
 const lines = f => f.lines.map(l => l.words.map(w => w.pieces.map(p => p.t).join('')).join(' '))
@@ -18,6 +18,12 @@ test('a grid has a joint between its tiles, and a turned tile stands on end', ()
   assert.equal(g.at.length, 6)
   assert.deepEqual([g.tile.w, g.tile.h], [15.8, 31.8])
   assert.ok(Math.abs(g.w - 31.8) < 1e-9 && Math.abs(g.h - 95.8) < 1e-9)
+})
+test('one picture is at print resolution as long as a canvas takes it', () => {
+  assert.equal(wholeScale(gridOf({ ...fresh('image'), cols: 4, rows: 4 })), PX_MM)
+  const g = gridOf({ ...fresh('image'), size: '8x16', cols: 6, rows: 6 })
+  const z = wholeScale(g)
+  assert.ok(z < PX_MM && g.w * z <= 16384 && g.w * z * g.h * z <= 1.0001e8)
 })
 test('Markdown', () => {
   const [l] = parseMd('a **b *c*** ~~d~~ snake_case_x \\*e\\*')

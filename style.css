@@ -101,6 +101,7 @@ input[type="range"] { width: 100%; min-width: 0; height: var(--hit); margin: 0; 
 .labelled { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-xs); color: var(--muted); }
 .labelled .field { font-size: var(--text-sm); color: var(--fg); }
 .check { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); cursor: pointer; }
+.out { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: var(--sp-3); }
 .info { font-size: var(--text-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .dot { position: relative; display: block; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line-strong); overflow: hidden; }
@@ -241,7 +242,7 @@ input[type="range"] { width: 100%; min-width: 0; height: var(--hit); margin: 0; 
   .name { flex: 1 1 0; padding: 5px 6px; }
   .bar .grow { display: none; }
   .dl { width: var(--hit); min-width: 0; padding: 0; }
-  .dl span { display: none; }
+  .dl span, .one { display: none; }
   .scroll { padding: var(--sp-2); }
   body.is-low { grid-template-rows: auto minmax(0, 1fr) 0 auto; }
   body.is-low .insp { visibility: hidden; border: 0; }

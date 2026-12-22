@@ -5,7 +5,7 @@ import { EMBLEMS, emblemSvg } from './emblems.js'
 import { save, withDpi, zip } from './files.js'
 import { cleanFont, FONTS, loadFont } from './fonts.js'
 import { icon } from './icons.js'
-import { baseName, autoName, clamp, clean, fileNames, fresh, gridOf, isDark, isStrip, LIMITS, MAX_GRID, newId, PRINT_DPI, PX_MM, round, sizeOf, SIZES, sizesOf, uploadsOf } from './layout.js'
+import { baseName, autoName, clamp, clean, fileNames, fresh, gridOf, isDark, isStrip, LIMITS, MAX_GRID, newId, PRINT_DPI, PX_MM, round, sizeOf, SIZES, sizesOf, uploadsOf, wholeScale } from './layout.js'
 import * as store from './store.js'
 
 const $ = id => document.getElementById(id)
@@ -593,7 +593,27 @@ async function importAll(file) {
 
 /* ---- the files ---- */
 let saving = false
-async function download() {
+/** a sheet of `w` × `h` mm from `x`/`y` on as a PNG; null where the browser's canvas is too small for it */
+async function sheetPng(d, { x, y, w, h: ht }, scale, whole) {
+  const sheet = h('canvas', { width: Math.round(w * scale), height: Math.round(ht * scale) })
+  const c = sheet.getContext('2d')
+  try {
+    // past its limit a browser hands out a canvas that draws nothing, or refuses
+    c.fillRect(0, 0, 1, 1)
+    if (!c.getImageData(0, 0, 1, 1).data[3]) return null
+    c.clearRect(0, 0, 1, 1)
+    c.setTransform(sheet.width / w, 0, 0, sheet.height / ht, -x * sheet.width / w, -y * sheet.height / ht)
+    draw(c, d, { whole })
+    const png = await new Promise(ok => sheet.toBlob(ok, 'image/png'))
+    return png && withDpi(new Uint8Array(await png.arrayBuffer()), scale * 25.4)
+  } catch {
+    return null
+  } finally {
+    sheet.width = sheet.height = 0 // iOS frees the memory only then
+  }
+}
+/** the design's files: a PNG per tile, or with `whole` the grid as one picture */
+async function download(whole = false) {
   if (saving) return
   saving = true
   sync()
@@ -603,21 +623,22 @@ async function download() {
     await ready(d)
     if (!known) toast('Eine Schrift fehlt, der Text steht in der Ersatzschrift', null, true)
     const g = gridOf(d)
+    if (whole && g.at.length > 1) {
+      let scale = wholeScale(g)
+      let png = await sheetPng(d, { x: 0, y: 0, w: g.w, h: g.h }, scale, true)
+      // a phone takes less than a desktop: smaller until it does, true to size all the same
+      while (!png && scale > PX_MM / 8) png = await sheetPng(d, { x: 0, y: 0, w: g.w, h: g.h }, scale *= 0.7, true)
+      if (!png) throw new Error('no picture')
+      save(new Blob([png], { type: 'image/png' }), `${baseName(d)}_gesamt.png`)
+      if (scale < PX_MM) toast(`Für ein Bild sehr groß, deshalb ${Math.round(scale * 25.4)} statt ${PRINT_DPI} dpi`)
+      return
+    }
     const names = fileNames(d)
-    const [w, ht] = [Math.round(g.tile.w * PX_MM), Math.round(g.tile.h * PX_MM)]
     const out = []
     for (const [i, c] of g.at.entries()) {
-      const sheet = h('canvas', { width: w, height: ht })
-      const x = sheet.getContext('2d')
-      // past its limit a browser hands out a canvas that draws nothing
-      x.fillRect(0, 0, 1, 1)
-      if (!x.getImageData(0, 0, 1, 1).data[3]) throw new Error('canvas too large')
-      x.clearRect(0, 0, 1, 1)
-      x.setTransform(PX_MM, 0, 0, PX_MM, -c.x * PX_MM, -c.y * PX_MM)
-      draw(x, d)
-      const png = await new Promise((ok, no) => sheet.toBlob(b => b ? ok(b) : no(new Error('no file')), 'image/png'))
-      out.push([names[i], withDpi(new Uint8Array(await png.arrayBuffer()), PRINT_DPI)])
-      sheet.width = sheet.height = 0 // iOS frees the memory only then
+      const png = await sheetPng(d, { x: c.x, y: c.y, w: g.tile.w, h: g.tile.h }, PX_MM)
+      if (!png) throw new Error('no picture')
+      out.push([names[i], png])
     }
     if (out.length === 1) save(new Blob([out[0][1]], { type: 'image/png' }), out[0][0])
     else save(new Blob([zip(out)], { type: 'application/zip' }), `${baseName(d)}.zip`)
@@ -628,13 +649,15 @@ async function download() {
     sync()
   }
 }
+const many = () => gridOf(cur).at.length > 1
 
 /* ---- the top bar ---- */
 function buildBar() {
   const name = field('Name des Projekts', () => cur.name, (v) => { cur.name = v; changed(); const el = list.querySelector('.is-on strong'); if (el) el.textContent = v || 'Ohne Namen' }, { class: 'field name', maxlength: 80 })
   const state = h('span', { class: 'state' })
   live(() => { state.textContent = saveState; state.classList.toggle('is-ok', saveState === 'Gespeichert') })
-  const dl = btn({ text: ' ', icon: 'download', class: 'is-main dl', disabled: () => saving, onclick: download })
+  const dl = btn({ text: ' ', icon: 'download', class: 'is-main dl', disabled: () => saving, onclick: () => download() })
+  const one = when(many, btn({ text: 'Ein Bild', icon: 'image', class: 'one', title: 'Alle Fliesen als ein Bild laden', disabled: () => saving, onclick: () => download(true) }))
   live(() => {
     const n = gridOf(cur).at.length
     const text = saving ? 'Erzeugt …' : n > 1 ? `${n} PNG als ZIP` : 'PNG laden'
@@ -644,7 +667,7 @@ function buildBar() {
   $('bar').append(
     btn({ icon: 'menu', label: 'Projekte', class: 'is-ghost menu', onclick: openShelf }),
     h('img', { src: 'img/marke.svg', alt: '', class: 'mark', width: 28, height: 28 }), h('h1', {}, 'Fliesen-Editor'), name, state, h('span', { class: 'grow' }),
-    h('div', { class: 'seg' }, btn({ icon: 'undo-2', label: 'Rückgängig', disabled: () => !now && !noteTimer, onclick: () => step(-1) }), btn({ icon: 'redo-2', label: 'Wiederholen', disabled: () => now >= past.length - 1, onclick: () => step(1) })), dl)
+    h('div', { class: 'seg' }, btn({ icon: 'undo-2', label: 'Rückgängig', disabled: () => !now && !noteTimer, onclick: () => step(-1) }), btn({ icon: 'redo-2', label: 'Wiederholen', disabled: () => now >= past.length - 1, onclick: () => step(1) })), one, dl)
 }
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeShelf()
@@ -871,13 +894,19 @@ function buildInspector() {
 
   section('file', 'file-down', 'Datei', null, () => {
     const name = field('Dateiname', () => cur.fileName, set(() => cur, 'fileName'), { maxlength: 120 })
-    const info = h('p', { class: 'info' })
+    const parts = btn({ text: ' ', icon: 'download', disabled: () => saving, onclick: () => download() })
+    const [info, wholeInfo] = [h('p', { class: 'info' }), h('p', { class: 'info' })]
     live(() => {
       const g = gridOf(cur)
       name.placeholder = autoName(cur)
-      info.textContent = `${g.at.length > 1 ? `${g.at.length} Dateien im ZIP, je ` : ''}${Math.round(g.tile.w * PX_MM)} × ${Math.round(g.tile.h * PX_MM)} px, ${PRINT_DPI} dpi`
+      info.textContent = `${Math.round(g.tile.w * PX_MM)} × ${Math.round(g.tile.h * PX_MM)} px${g.at.length > 1 ? ' je Fliese' : ''}, ${PRINT_DPI} dpi`
+      parts.lastChild.textContent = g.at.length > 1 ? 'Einzeln als ZIP' : 'PNG laden'
+      const z = wholeScale(g)
+      wholeInfo.textContent = `${Math.round(g.w * z)} × ${Math.round(g.h * z)} px, ${Math.round(z * 25.4)} dpi`
     })
-    return [h('label', { class: 'labelled' }, 'Dateiname', name), info]
+    return [h('label', { class: 'labelled' }, 'Dateiname', name),
+      h('div', { class: 'out' }, parts, info),
+      when(many, h('div', { class: 'out' }, btn({ text: 'Ein Bild', icon: 'image', disabled: () => saving, onclick: () => download(true) }), wholeInfo))]
   })
   phone.addEventListener('change', sync)
 }

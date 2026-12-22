@@ -52,6 +52,11 @@ export function gridOf(d) {
   })
   return { tile: t, cols, rows, at, w: cols * t.w + JOINT_MM * (cols - 1), h: rows * t.h + JOINT_MM * (rows - 1) }
 }
+/**
+ * px a mm for the whole grid as one picture: print resolution, or less where a browser's canvas
+ * would be too large (16384 px a side, and 100 megapixels are 400 MB of memory already)
+ */
+export const wholeScale = g => Math.min(PX_MM, 16384 / Math.max(g.w, g.h), Math.sqrt(1e8 / (g.w * g.h)))
 /** where the picture lies: it covers the grid, then its zoom about the middle and its shift */
 export function pictureBox(g, aspect, im) {
   const w = Math.max(g.w, g.h * aspect) * im.zoom

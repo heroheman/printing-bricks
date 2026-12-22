@@ -306,19 +306,21 @@ function parts(d) {
 /**
  * The design at the context's scale, its top left at 0/0, each tile a window on it. Gives back
  * where its parts lie, back to front. `chequer` shows where there is no ground; never in a file.
+ * `whole` draws over the joints, as one picture.
  */
-export function draw(ctx, d, { chequer = 0 } = {}) {
+export function draw(ctx, d, { chequer = 0, whole = false } = {}) {
   const g = gridOf(d)
   const img = d.kind === 'image' ? upload(d.image.upload) : null
   const box = img && pictureBox(g, img.naturalWidth / img.naturalHeight, d.image)
   const list = parts(d)
   ctx.imageSmoothingQuality = 'high'
-  for (const c of g.at) {
+  for (const c of whole ? [{ x: 0, y: 0 }] : g.at) {
+    const { w, h } = whole ? g : g.tile
     ctx.save()
     ctx.beginPath()
-    ctx.rect(c.x, c.y, g.tile.w, g.tile.h)
+    ctx.rect(c.x, c.y, w, h)
     ctx.clip()
-    if (d.bg) { ctx.fillStyle = d.bg; ctx.fillRect(c.x, c.y, g.tile.w, g.tile.h) }
+    if (d.bg) { ctx.fillStyle = d.bg; ctx.fillRect(c.x, c.y, w, h) }
     else if (chequer) {
       ctx.fillStyle = '#f7f5ef'
       ctx.fillRect(c.x, c.y, g.tile.w, g.tile.h)
