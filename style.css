@@ -182,7 +182,7 @@ input[type="range"] { width: 100%; min-width: 0; height: var(--hit); margin: 0; 
 .status { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-1) var(--sp-4); background: var(--sunk); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 .viewnum { width: 58px; padding: 0; font-variant-numeric: tabular-nums; }
 .ruler { color: var(--muted); white-space: nowrap; }
-.warn { flex: 1; min-width: 0; color: var(--neg); font-weight: 600; }
+.warn { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--neg); font-weight: 600; }
 .under { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); background: var(--card); }
 .chips { flex: 1; min-width: 0; display: flex; gap: var(--sp-1); overflow-x: auto; padding: 3px 3px 10px; margin: -3px -3px -10px; scrollbar-width: thin; }
 .chips .btn { flex: none; font-variant-numeric: tabular-nums; }
@@ -235,7 +235,7 @@ input[type="range"] { width: 100%; min-width: 0; height: var(--hit); margin: 0; 
 }
 /* ---- phone: the design on top, one panel under it, tabs at the thumb ---- */
 @media (max-width: 760px) {
-  body { grid-template: auto minmax(0, 1fr) minmax(0, 40dvh) auto / minmax(0, 1fr); grid-template-areas: "bar" "stage" "insp" "tabs"; }
+  body { grid-template: auto minmax(0, 1fr) minmax(0, 36dvh) auto / minmax(0, 1fr); grid-template-areas: "bar" "stage" "insp" "tabs"; }
   .bar { gap: var(--sp-2); padding-left: var(--sp-2); padding-right: var(--sp-2); }
   .bar .mark, .state:not(.is-shown) { display: none; }
   .name { flex: 1 1 0; padding: 5px 6px; }
@@ -243,6 +243,16 @@ input[type="range"] { width: 100%; min-width: 0; height: var(--hit); margin: 0; 
   .dl { width: var(--hit); min-width: 0; padding: 0; }
   .dl span { display: none; }
   .scroll { padding: var(--sp-2); }
+  body.is-low { grid-template-rows: auto minmax(0, 1fr) 0 auto; }
+  body.is-low .insp { visibility: hidden; border: 0; }
+  body.is-low .tab[aria-current="true"] { background: none; }
+  /* slim to look at, still a thumb wide to hit */
+  .frame { gap: 6px; }
+  .adder button { position: relative; min-width: 28px; min-height: 28px; }
+  .adder button::after { content: ""; position: absolute; inset: -6px; }
+  .adder:is(.at-left, .at-right) { gap: 12px; }
+  .status { padding: 0 var(--sp-3) var(--sp-1); }
+  .status .btn { min-height: 32px; }
   .under { padding: var(--sp-2) var(--sp-3); }
   .under .chips { scrollbar-width: none; }
   .insp { border-left: 0; border-top: 1px solid var(--line); }
@@ -252,7 +262,7 @@ input[type="range"] { width: 100%; min-width: 0; height: var(--hit); margin: 0; 
   .fold::before { display: none; }
   .tabs { grid-area: tabs; display: flex; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line); background: var(--rail); color: var(--rail-ink); }
   .tab { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 54px; padding: 0; border: 0; background: none; font-size: .6875rem; cursor: pointer; }
-  .tab[aria-pressed="true"] { background: var(--rail-fill); font-weight: 700; }
+  .tab[aria-current="true"] { background: var(--rail-fill); font-weight: 700; }
   .tab:focus-visible { outline-offset: -3px; outline-color: var(--rail-ink); }
   .emblems { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   /* iOS zooms into a field with smaller type */

@@ -287,7 +287,7 @@ function buildStage() {
   })
   const warn = h('span', { class: 'warn', role: 'status' })
   live(() => {
-    const text = isImage() ? (isMissing(cur.image.upload) ? 'Das Bild fehlt in diesem Browser' : '') : fitOf(cur)?.ok === false ? 'Der Text ragt über seinen Platz' : ''
+    const text = isImage() ? (isMissing(cur.image.upload) ? 'Bild fehlt' : '') : fitOf(cur)?.ok === false ? 'Text zu groß' : ''
     if (warn.textContent !== text) warn.textContent = text
   })
   const pct = btn({ text: '100 %', class: 'viewnum', title: 'Ganz zeigen', 'aria-label': 'Ganz zeigen', onclick: () => { view = 1; refresh() } })
@@ -422,7 +422,7 @@ function paint() {
   frame = 0
   const g = gridOf(cur)
   // the room for the adders, or just some air
-  const room = isImage() ? 128 : 56
+  const room = phone.matches ? (isImage() ? 88 : 28) : isImage() ? 128 : 56
   const fit = Math.min(40, Math.max(60, area.clientWidth - room) / g.w, Math.max(60, area.clientHeight - room) / g.h)
   k = fit * view
   const [w, ht] = [g.w * k, g.h * k]
@@ -683,13 +683,18 @@ function section(id, name, title, kind, build, on) {
 function pickTab(id) {
   tab = id
   for (const s of sections) s.el.classList.toggle('is-tab', s.id === id)
-  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.tab === id)
+  for (const b of $('tabs').children) b.setAttribute('aria-current', b.dataset.tab === id)
 }
 function drawTabs() {
   const here = sections.filter(s => !s.kind || s.kind === cur.kind)
   for (const s of sections) s.el.hidden = !here.includes(s)
   $('tabs').replaceChildren(...here.map((s) => {
-    const el = h('button', { type: 'button', class: 'tab', 'data-tab': s.id, onclick: () => { pickTab(s.id); $('insp').scrollTop = 0 } })
+    const el = h('button', { type: 'button', class: 'tab', 'data-tab': s.id, onclick: () => {
+      // the tab in use folds its panel away and leaves the room to the design
+      document.body.classList.toggle('is-low', tab === s.id && !document.body.classList.contains('is-low'))
+      pickTab(s.id)
+      $('insp').scrollTop = 0
+    } })
     el.innerHTML = icon(s.name)
     el.append(h('span', {}, s.title))
     return el
